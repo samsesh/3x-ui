@@ -75,7 +75,7 @@ func (r SocksRelay) RelayTCP(conn *gonet.TCPConn, email string, dest netip.AddrP
 	}
 	defer upstream.Close()
 
-	pipeBothWays(conn, upstream)
+	pipeBothWaysLimited(conn, upstream, speedLimiter.up(email), speedLimiter.down(email))
 }
 
 // dialUpstream bounds the bridge connect and SOCKS5 handshake so a silent core cannot pin the relay.
@@ -163,14 +163,25 @@ func (r *guardedReader) arm() {
 // pipeBothWays preserves clean half-close replies and closes both endpoints
 // immediately on a hard copy error to unblock outstanding reads and writes.
 func pipeBothWays(a, b net.Conn) {
+	pipeBothWaysLimited(a, b, nil, nil)
+}
+
+// pipeBothWaysLimited is pipeBothWays with token buckets on the two
+// directions: up limits a -> b and down limits b -> a. A nil bucket is
+// unlimited.
+func pipeBothWaysLimited(a, b net.Conn, up, down *tokenBucket) {
 	ga, gb := &guardedReader{conn: a}, &guardedReader{conn: b}
 	var wg sync.WaitGroup
 	wg.Add(2)
 	// Arming dst bounds the direction still reading from it -- the one this
 	// copy just signalled EOF to.
-	pipe := func(dst, src *guardedReader) {
+	pipe := func(dst, src *guardedReader, bucket *tokenBucket) {
 		defer wg.Done()
-		if err := copyPooled(dst.conn, src); err != nil {
+		var dstWriter io.Writer = dst.conn
+		if bucket != nil {
+			dstWriter = limitedWriter{w: dst.conn, bucket: bucket}
+		}
+		if err := copyPooled(dstWriter, src); err != nil {
 			_ = a.Close()
 			_ = b.Close()
 			return
@@ -186,8 +197,8 @@ func pipeBothWays(a, b net.Conn) {
 		}
 		dst.arm()
 	}
-	go pipe(gb, ga)
-	go pipe(ga, gb)
+	go pipe(gb, ga, up)
+	go pipe(ga, gb, down)
 	wg.Wait()
 }
 
@@ -496,9 +507,12 @@ func (u *UDPRelay) Handle(src, dst netip.AddrPort, email string, payload []byte)
 			sess = fresh
 			go func() {
 				defer u.slots.release(email)
-				u.pump(src, fresh)
+				u.pump(src, fresh, email)
 			}()
 		}
+	}
+	if b := speedLimiter.up(email); b != nil {
+		b.wait(len(payload))
 	}
 	if err := sess.sendTo(dst, payload); err != nil {
 		logger.Warningf("amneziawgnet: UDPRelay: send to %s: %v", dst, err)
@@ -508,7 +522,7 @@ func (u *UDPRelay) Handle(src, dst netip.AddrPort, email string, payload []byte)
 // pump reads replies from sess and writes them back into the tunnel toward
 // src until the session errors out or goes idle for 2 minutes, then tears
 // it down -- both the map entry and the underlying SOCKS5 association.
-func (u *UDPRelay) pump(src netip.AddrPort, sess *socks5UDPSession) {
+func (u *UDPRelay) pump(src netip.AddrPort, sess *socks5UDPSession, email string) {
 	defer func() {
 		u.mu.Lock()
 		// Only retire our own entry: a delete by key alone would evict whichever
@@ -525,6 +539,9 @@ func (u *UDPRelay) pump(src netip.AddrPort, sess *socks5UDPSession) {
 		from, payload, err := sess.receive(buf)
 		if err != nil {
 			return
+		}
+		if b := speedLimiter.down(email); b != nil {
+			b.wait(len(payload))
 		}
 		if err := WriteUDPReply(u.gstack, from, src, payload); err != nil {
 			logger.Warningf("amneziawgnet: UDPRelay: reply write: %v", err)

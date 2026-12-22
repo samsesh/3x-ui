@@ -53,6 +53,12 @@ type Peer struct {
 	PresharedKey string
 	AllowedIPs   []string
 
+	// SpeedLimitUp and SpeedLimitDown cap this peer's relayed traffic in
+	// kbps, 0 meaning unlimited. Only the panel-owned data paths can enforce
+	// them (embedded and kernel AmneziaWG).
+	SpeedLimitUp   int
+	SpeedLimitDown int
+
 	// ForwardedPorts is a raw, user-supplied port list ("80, 443, 8000-8100")
 	// forwarded to this peer's tunnel address by internal/amneziawgnet's
 	// PortForwardSet listener supervisor. Empty means no port-forwarding.

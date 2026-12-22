@@ -210,6 +210,7 @@ func (m *Manager) ensureLocked(d Desired) error {
 			return fmt.Errorf("amneziawgnet: reconfigure inbound %d: %w", inst.Id, err)
 		}
 		oldPeers := cur.peers.Swap(NewPeerIndex(inst.Peers))
+		applySpeedLimits(inst.Peers)
 		cur.inst = inst
 		cur.uapiConfig = conf
 		m.applyV6Aliases(diffV6Aliases(oldInst, inst))
@@ -241,6 +242,7 @@ func (m *Manager) ensureLocked(d Desired) error {
 		structFP:     structFP,
 	}
 	next.peers.Store(NewPeerIndex(inst.Peers))
+	applySpeedLimits(inst.Peers)
 	AttachTCPForwarder(dev.Stack, next.peerEmail, func(conn *gonet.TCPConn, src, dest netip.AddrPort) {
 		// Reload for every connection: in-place reconfiguration swaps the peer
 		// index without reattaching handlers and may hold the lifecycle lock.
@@ -278,6 +280,14 @@ func (m *Manager) ensureLocked(d Desired) error {
 	portForwards.Reconcile(inst)
 	logger.Infof("amneziawgnet: started embedded interface %s for inbound %d", inst.InterfaceName, inst.Id)
 	return nil
+}
+
+// applySpeedLimits publishes the current peer limits to the shared limiter so
+// relayed traffic, open connections included, follows client edits.
+func applySpeedLimits(peers []amneziawg.Peer) {
+	for _, p := range peers {
+		speedLimiter.Set(p.Email, p.SpeedLimitUp, p.SpeedLimitDown)
+	}
 }
 
 // socksRelayForInstance derives the loopback SOCKS5 relay address/password
