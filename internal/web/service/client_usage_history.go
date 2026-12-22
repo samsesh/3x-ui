@@ -284,6 +284,12 @@ func diffClientChanges(oldRec, newRec *model.ClientRecord, source string) []mode
 	if oldRec.LimitIP != newRec.LimitIP {
 		add("limitIp", fmt.Sprint(oldRec.LimitIP), fmt.Sprint(newRec.LimitIP))
 	}
+	if oldRec.SpeedLimitUp != newRec.SpeedLimitUp {
+		add("speedLimitUp", fmt.Sprint(oldRec.SpeedLimitUp), fmt.Sprint(newRec.SpeedLimitUp))
+	}
+	if oldRec.SpeedLimitDown != newRec.SpeedLimitDown {
+		add("speedLimitDown", fmt.Sprint(oldRec.SpeedLimitDown), fmt.Sprint(newRec.SpeedLimitDown))
+	}
 	if oldRec.LimitHwid != newRec.LimitHwid {
 		add("limitHwid", fmt.Sprint(oldRec.LimitHwid), fmt.Sprint(newRec.LimitHwid))
 	}

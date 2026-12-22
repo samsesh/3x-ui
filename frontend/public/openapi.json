@@ -2611,6 +2611,14 @@
             "description": "Security method (e.g., \"auto\", \"aes-128-gcm\")",
             "type": "string"
           },
+          "speedLimitDown": {
+            "description": "Download speed limit in kbps, 0 = unlimited",
+            "type": "integer"
+          },
+          "speedLimitUp": {
+            "description": "Upload speed limit in kbps, 0 = unlimited",
+            "type": "integer"
+          },
           "subId": {
             "description": "Subscription identifier",
             "type": "string"
@@ -2667,6 +2675,8 @@
           "resetMax",
           "resetWeekday",
           "security",
+          "speedLimitDown",
+          "speedLimitUp",
           "subId",
           "tgId",
           "totalGB"
@@ -2981,6 +2991,12 @@
           "security": {
             "type": "string"
           },
+          "speedLimitDown": {
+            "type": "integer"
+          },
+          "speedLimitUp": {
+            "type": "integer"
+          },
           "subId": {
             "type": "string"
           },
@@ -3042,6 +3058,8 @@
           "reverse",
           "secret",
           "security",
+          "speedLimitDown",
+          "speedLimitUp",
           "subId",
           "tgId",
           "totalGB",
@@ -3219,6 +3237,14 @@
             "example": 0,
             "type": "integer"
           },
+          "speedLimitDown": {
+            "example": 0,
+            "type": "integer"
+          },
+          "speedLimitUp": {
+            "example": 0,
+            "type": "integer"
+          },
           "subId": {
             "example": "abcd1234",
             "type": "string"
@@ -3260,6 +3286,8 @@
           "resetDay",
           "resetMax",
           "resetWeekday",
+          "speedLimitDown",
+          "speedLimitUp",
           "subId",
           "totalGB",
           "updatedAt"
@@ -13570,6 +13598,8 @@
                         "resetDay": 0,
                         "resetMax": 0,
                         "resetWeekday": 0,
+                        "speedLimitDown": 0,
+                        "speedLimitUp": 0,
                         "subId": "abcd1234",
                         "totalGB": 53687091200,
                         "traffic": null,

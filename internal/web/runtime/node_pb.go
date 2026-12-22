@@ -547,6 +547,8 @@ func ptrBool(v bool) *bool    { return &v }
 
 // ClientToProto matches json.Marshal(model.Client) field presence (non-omitempty
 // fields always present, omitempty fields set only when non-zero/non-nil).
+// shortcut: speed limits stay panel-local until nodepb carries them; extend
+// node_wire.proto and this mapping when limits must apply on nodes.
 func ClientToProto(c model.Client) *nodepb.Client {
 	out := &nodepb.Client{
 		Security:     ptrStr(c.Security),

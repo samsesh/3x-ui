@@ -2585,6 +2585,14 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "Security method (e.g., \"auto\", \"aes-128-gcm\")",
         "type": "string"
       },
+      "speedLimitDown": {
+        "description": "Download speed limit in kbps, 0 = unlimited",
+        "type": "integer"
+      },
+      "speedLimitUp": {
+        "description": "Upload speed limit in kbps, 0 = unlimited",
+        "type": "integer"
+      },
       "subId": {
         "description": "Subscription identifier",
         "type": "string"
@@ -2641,6 +2649,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "resetMax",
       "resetWeekday",
       "security",
+      "speedLimitDown",
+      "speedLimitUp",
       "subId",
       "tgId",
       "totalGB"
@@ -2955,6 +2965,12 @@ export const SCHEMAS: Record<string, unknown> = {
       "security": {
         "type": "string"
       },
+      "speedLimitDown": {
+        "type": "integer"
+      },
+      "speedLimitUp": {
+        "type": "integer"
+      },
       "subId": {
         "type": "string"
       },
@@ -3016,6 +3032,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "reverse",
       "secret",
       "security",
+      "speedLimitDown",
+      "speedLimitUp",
       "subId",
       "tgId",
       "totalGB",
@@ -3193,6 +3211,14 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 0,
         "type": "integer"
       },
+      "speedLimitDown": {
+        "example": 0,
+        "type": "integer"
+      },
+      "speedLimitUp": {
+        "example": 0,
+        "type": "integer"
+      },
       "subId": {
         "example": "abcd1234",
         "type": "string"
@@ -3234,6 +3260,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "resetDay",
       "resetMax",
       "resetWeekday",
+      "speedLimitDown",
+      "speedLimitUp",
       "subId",
       "totalGB",
       "updatedAt"

@@ -55,6 +55,8 @@ const EMPTY: ClientBulkAddFormValues = {
   flow: '',
   limitIp: 0,
   limitHwid: 0,
+  speedLimitUp: 0,
+  speedLimitDown: 0,
   totalGB: 0,
   expiryTime: 0,
   reset: 0,

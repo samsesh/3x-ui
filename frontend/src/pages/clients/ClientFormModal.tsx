@@ -160,6 +160,8 @@ const EMPTY: Values = {
   trafficResetDay: 1,
   limitIp: 0,
   limitHwid: 0,
+  speedLimitUp: 0,
+  speedLimitDown: 0,
   wgDeviceLimit: 5,
   tgId: 0,
   group: '',
@@ -258,6 +260,8 @@ function clientPolicySeed(source: ClientRecord, attachedIds: number[]) {
     trafficResetDay: Number(source.trafficResetDay) || 1,
     limitIp: source.limitIp || 0,
     limitHwid: source.limitHwid || 0,
+    speedLimitUp: source.speedLimitUp || 0,
+    speedLimitDown: source.speedLimitDown || 0,
     wgDeviceLimit: source.wgDeviceLimit || 5,
     group: source.group || '',
     comment: source.comment || '',
@@ -808,6 +812,8 @@ export default function ClientFormModal({
       trafficResetDay: values.trafficResetDay,
       limitIp: values.limitIp,
       limitHwid: values.limitHwid,
+      speedLimitUp: values.speedLimitUp,
+      speedLimitDown: values.speedLimitDown,
       tgId: values.tgId,
       group: values.group,
       comment: values.comment,
@@ -847,6 +853,8 @@ export default function ClientFormModal({
       trafficResetDay: Number(values.trafficResetDay) || 1,
       limitIp: Number(values.limitIp) || 0,
       limitHwid: Number(values.limitHwid) || 0,
+      speedLimitUp: Number(values.speedLimitUp) || 0,
+      speedLimitDown: Number(values.speedLimitDown) || 0,
       tgId: Number(values.tgId) || 0,
       group: values.group,
       comment: values.comment,
@@ -1126,6 +1134,26 @@ export default function ClientFormModal({
                               {t('pages.clients.limitHwidDesc')}
                             </span>
                           </Form.Item>
+                        </Col>
+                        <Col xs={24} md={12}>
+                          <FormField
+                            name="speedLimitUp"
+                            label={t('pages.clients.speedLimitUp')}
+                            tooltip={t('pages.clients.speedLimitUpDesc')}
+                            transform={{ output: (v) => Number(v) || 0 }}
+                          >
+                            <InputNumber min={0} step={1} style={{ width: '100%' }} />
+                          </FormField>
+                        </Col>
+                        <Col xs={24} md={12}>
+                          <FormField
+                            name="speedLimitDown"
+                            label={t('pages.clients.speedLimitDown')}
+                            tooltip={t('pages.clients.speedLimitDownDesc')}
+                            transform={{ output: (v) => Number(v) || 0 }}
+                          >
+                            <InputNumber min={0} step={1} style={{ width: '100%' }} />
+                          </FormField>
                         </Col>
                         {showWireguard && (
                           <Col xs={24} md={12}>

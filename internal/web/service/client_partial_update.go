@@ -73,6 +73,12 @@ func fillAbsentClientFields(rec *model.ClientRecord, updated *model.Client, limi
 	if !keys.has("limitIp") {
 		updated.LimitIP = stored.LimitIP
 	}
+	if !keys.has("speedLimitUp") {
+		updated.SpeedLimitUp = stored.SpeedLimitUp
+	}
+	if !keys.has("speedLimitDown") {
+		updated.SpeedLimitDown = stored.SpeedLimitDown
+	}
 	if !keys.has("totalGB") {
 		updated.TotalGB = stored.TotalGB
 	}
