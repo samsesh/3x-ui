@@ -163,6 +163,9 @@ func (m *Manager) ensureLocked(d Desired) error {
 	if err := m.applyEgress(s, prevForward, true); err != nil {
 		return err
 	}
+	if err := m.applyShaping(s); err != nil {
+		return err
+	}
 	m.ifaces[id] = m.newManaged(s, false)
 	logger.Info("amneziawgkern: started kernel interface ", s.name, " for inbound ", id)
 	return nil
@@ -184,7 +187,13 @@ func (m *Manager) reconfigure(prev, s spec) error {
 			return fmt.Errorf("amneziawgkern: awg syncconf %s: %w (%s)", s.name, err, out)
 		}
 	}
-	return m.applyEgress(s, prev.forward, prev.nat != s.nat)
+	if err := m.applyEgress(s, prev.forward, prev.nat != s.nat); err != nil {
+		return err
+	}
+	if shapingFP(prev.peers) != shapingFP(s.peers) {
+		return m.applyShaping(s)
+	}
+	return nil
 }
 
 // adopt takes over an interface that outlived the panel; its egress state is
@@ -196,7 +205,34 @@ func (m *Manager) adopt(s spec) error {
 	if out, err := m.host.run("", "awg", "syncconf", s.name, ConfPathIn(m.confDir, s.name)); err != nil {
 		return fmt.Errorf("amneziawgkern: awg syncconf %s: %w (%s)", s.name, err, out)
 	}
-	return m.applyEgress(s, forwardRules{tunnel: s.name}, true)
+	if err := m.applyEgress(s, forwardRules{tunnel: s.name}, true); err != nil {
+		return err
+	}
+	return m.applyShaping(s)
+}
+
+// applyShaping converges tc traffic shaping to the peers' speed limits. A
+// deleted interface takes its qdiscs with it, so teardown needs no extra
+// step. Without tc the limits are skipped with a warning instead of failing
+// the whole interface.
+func (m *Manager) applyShaping(s spec) error {
+	if !m.host.hasCommand("tc") {
+		if shapingFP(s.peers) != "" {
+			logger.Warning("amneziawgkern: tc is not installed, speed limits are not applied on ", s.name)
+		}
+		return nil
+	}
+	for _, argv := range shapingCommands(s.name, s.peers) {
+		out, err := m.host.run("", argv[0], argv[1:]...)
+		if err != nil {
+			// Deleting a qdisc that does not exist is the normal first run.
+			if len(argv) > 2 && argv[1] == "qdisc" && argv[2] == "del" {
+				continue
+			}
+			return fmt.Errorf("amneziawgkern: shaping %s: %w (%s)", s.name, err, out)
+		}
+	}
+	return nil
 }
 
 func (m *Manager) createLink(s spec) error {

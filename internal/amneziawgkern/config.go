@@ -58,6 +58,8 @@ type spec struct {
 	// nat is the nft transaction that replaces this inbound's NAT table.
 	nat     string
 	forward forwardRules
+	// peers carries the per-peer speed limits to shape on the interface.
+	peers []amneziawg.Peer
 }
 
 // forwardRules lets tunnel traffic through a FORWARD chain whose policy is
@@ -86,7 +88,7 @@ func buildSpec(d Desired) (spec, error) {
 	if err != nil {
 		return spec{}, err
 	}
-	s := spec{name: name, conf: conf, addresses: addresses, mtu: effectiveMTU(inst)}
+	s := spec{name: name, conf: conf, addresses: addresses, mtu: effectiveMTU(inst), peers: inst.Peers}
 	s.structFP = structuralFingerprint(conf, addresses, s.mtu)
 	s.nat = natTransaction(inst.Id, "")
 	if !d.RouteThroughXray {
