@@ -1062,19 +1062,21 @@ type Client struct {
 	ForwardedPorts      *string          `json:"forwardedPorts,omitempty"` // AmneziaWG port-forwarding spec, e.g. "80,443,8000-8100"; "" withdraws the forwards, omit to keep them
 	Secret              string           `json:"secret,omitempty" example:"ee1234567890abcdef1234567890abcd7777772e636c6f7564666c6172652e636f6d"`
 	AdTag               string           `json:"adTag,omitempty" example:"0123456789abcdef0123456789abcdef"`
-	Email               string           `json:"email"`                            // Client email identifier
-	LimitIP             int              `json:"limitIp"`                          // IP limit for this client
-	TotalGB             int64            `json:"totalGB" form:"totalGB"`           // Total traffic limit in GB
-	ExpiryTime          int64            `json:"expiryTime" form:"expiryTime"`     // Expiration timestamp
-	Enable              bool             `json:"enable" form:"enable"`             // Whether the client is enabled
-	TgID                int64            `json:"tgId" form:"tgId"`                 // Telegram user ID for notifications
-	SubID               string           `json:"subId" form:"subId"`               // Subscription identifier
-	Group               string           `json:"group,omitempty" form:"group"`     // Logical grouping label
-	Comment             string           `json:"comment" form:"comment"`           // Client comment
-	Reset               int              `json:"reset" form:"reset"`               // Reset period in days
-	ResetDay            int              `json:"resetDay" form:"resetDay"`         // Calendar renewal day 1-31, 0 disables monthly renewal
-	ResetWeekday        int              `json:"resetWeekday" form:"resetWeekday"` // Calendar weekday 1-7 (Mon-Sun), 0 disables weekly renewal
-	ResetMax            int              `json:"resetMax" form:"resetMax"`         // Max auto-renew count, 0 = unlimited
+	Email               string           `json:"email"`                                // Client email identifier
+	LimitIP             int              `json:"limitIp"`                              // IP limit for this client
+	SpeedLimitUp        int              `json:"speedLimitUp" form:"speedLimitUp"`     // Upload speed limit in kbps, 0 = unlimited
+	SpeedLimitDown      int              `json:"speedLimitDown" form:"speedLimitDown"` // Download speed limit in kbps, 0 = unlimited
+	TotalGB             int64            `json:"totalGB" form:"totalGB"`               // Total traffic limit in GB
+	ExpiryTime          int64            `json:"expiryTime" form:"expiryTime"`         // Expiration timestamp
+	Enable              bool             `json:"enable" form:"enable"`                 // Whether the client is enabled
+	TgID                int64            `json:"tgId" form:"tgId"`                     // Telegram user ID for notifications
+	SubID               string           `json:"subId" form:"subId"`                   // Subscription identifier
+	Group               string           `json:"group,omitempty" form:"group"`         // Logical grouping label
+	Comment             string           `json:"comment" form:"comment"`               // Client comment
+	Reset               int              `json:"reset" form:"reset"`                   // Reset period in days
+	ResetDay            int              `json:"resetDay" form:"resetDay"`             // Calendar renewal day 1-31, 0 disables monthly renewal
+	ResetWeekday        int              `json:"resetWeekday" form:"resetWeekday"`     // Calendar weekday 1-7 (Mon-Sun), 0 disables weekly renewal
+	ResetMax            int              `json:"resetMax" form:"resetMax"`             // Max auto-renew count, 0 = unlimited
 	// Per-client traffic reset cycle, independent of the inbound's own (#5497).
 	TrafficReset    string `json:"trafficReset,omitempty" form:"trafficReset" validate:"omitempty,oneof=never hourly daily weekly monthly"`
 	TrafficResetDay int    `json:"trafficResetDay,omitempty" form:"trafficResetDay" validate:"omitempty,gte=1,lte=31"`
@@ -1107,6 +1109,8 @@ type ClientRecord struct {
 	Secret            string            `json:"secret" gorm:"column:secret"`
 	AdTag             string            `json:"adTag" gorm:"column:ad_tag;default:''"`
 	LimitIP           int               `json:"limitIp" gorm:"column:limit_ip"`
+	SpeedLimitUp      int               `json:"speedLimitUp" gorm:"column:speed_limit_up;default:0"`
+	SpeedLimitDown    int               `json:"speedLimitDown" gorm:"column:speed_limit_down;default:0"`
 	LimitHwid         int               `json:"limitHwid" gorm:"column:limit_hwid;default:0"`
 	TotalGB           int64             `json:"totalGB" gorm:"column:total_gb"`
 	ExpiryTime        int64             `json:"expiryTime" gorm:"column:expiry_time"`
@@ -1433,6 +1437,8 @@ func (c *Client) ToRecord() *ClientRecord {
 		Security:          c.Security,
 		ClientHostRuleIds: CloneClientHostRuleIds(c.ClientHostRuleIds),
 		LimitIP:           c.LimitIP,
+		SpeedLimitUp:      c.SpeedLimitUp,
+		SpeedLimitDown:    c.SpeedLimitDown,
 		TotalGB:           c.TotalGB,
 		ExpiryTime:        c.ExpiryTime,
 		Enable:            c.Enable,
@@ -1495,6 +1501,8 @@ func (r *ClientRecord) ToClient() *Client {
 		Security:          r.Security,
 		ClientHostRuleIds: CloneClientHostRuleIds(r.ClientHostRuleIds),
 		LimitIP:           r.LimitIP,
+		SpeedLimitUp:      r.SpeedLimitUp,
+		SpeedLimitDown:    r.SpeedLimitDown,
 		TotalGB:           r.TotalGB,
 		ExpiryTime:        r.ExpiryTime,
 		Enable:            r.Enable,
@@ -1718,6 +1726,23 @@ func MergeClientRecord(existing *ClientRecord, incoming *ClientRecord) []ClientM
 			existing.LimitIP = picked
 		}
 	}
+	for _, f := range []struct {
+		name     string
+		current  *int
+		incoming int
+	}{
+		{"speedLimitUp", &existing.SpeedLimitUp, incoming.SpeedLimitUp},
+		{"speedLimitDown", &existing.SpeedLimitDown, incoming.SpeedLimitDown},
+	} {
+		if *f.current == f.incoming {
+			continue
+		}
+		picked := mergeSpeedLimit(*f.current, f.incoming)
+		if picked != *f.current {
+			keep(f.name, *f.current, f.incoming, picked)
+			*f.current = picked
+		}
+	}
 	if existing.LimitHwid != incoming.LimitHwid && incoming.LimitHwid != 0 {
 		picked := existing.LimitHwid
 		if existing.LimitHwid == 0 || incoming.LimitHwid > existing.LimitHwid {
@@ -1875,4 +1900,16 @@ func MergeClientRecord(existing *ClientRecord, incoming *ClientRecord) []ClientM
 		existing.UpdatedAt = incoming.UpdatedAt
 	}
 	return conflicts
+}
+
+// mergeSpeedLimit picks the stricter of two speed limits. 0 means unlimited,
+// so any nonzero limit beats it, and the lower nonzero value wins between two.
+func mergeSpeedLimit(existing, incoming int) int {
+	if existing == 0 {
+		return incoming
+	}
+	if incoming == 0 {
+		return existing
+	}
+	return min(existing, incoming)
 }
