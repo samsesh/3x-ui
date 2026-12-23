@@ -68,12 +68,17 @@ func (l *SpeedLimiter) bucket(email string, up bool) *tokenBucket {
 	if email == "" {
 		return nil
 	}
-	key, kbps := email+"\x00down", l.limits[email].down
+	key := email + "\x00down"
 	if up {
-		key, kbps = email+"\x00up", l.limits[email].up
+		key = email + "\x00up"
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	limit := l.limits[email]
+	kbps := limit.down
+	if up {
+		kbps = limit.up
+	}
 	if kbps <= 0 {
 		return nil
 	}

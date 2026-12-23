@@ -2,6 +2,7 @@ package amneziawgnet
 
 import (
 	"bytes"
+	"sync"
 	"testing"
 	"time"
 )
@@ -81,6 +82,28 @@ func TestSpeedLimiterSharesOneBucketPerEmailAndDirection(t *testing.T) {
 	if l.down("alice@example.com") != nil {
 		t.Fatal("cleared download limit still returns a bucket")
 	}
+}
+
+func TestSpeedLimiterConcurrentSetAndBucket(t *testing.T) {
+	l := NewSpeedLimiter()
+	var wg sync.WaitGroup
+	for i := 1; i <= 4; i++ {
+		wg.Add(2)
+		go func(kbps int) {
+			defer wg.Done()
+			for j := 0; j < 100; j++ {
+				l.Set("a@example.com", kbps, kbps)
+			}
+		}(i)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 100; j++ {
+				l.up("a@example.com")
+				l.down("a@example.com")
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 func TestLimitedWriterWaitsBeforeWriting(t *testing.T) {
