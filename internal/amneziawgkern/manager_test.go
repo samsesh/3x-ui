@@ -334,7 +334,7 @@ func TestEnsureBuildsInterfaceWithoutShell(t *testing.T) {
 	}
 	for _, c := range h.commands {
 		switch strings.Fields(c)[0] {
-		case "ip", "awg", "nft", "iptables", "modprobe":
+		case "ip", "awg", "nft", "iptables", "modprobe", "tc":
 		default:
 			t.Errorf("unexpected command %q", c)
 		}
