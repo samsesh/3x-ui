@@ -35,6 +35,8 @@ func InstanceFromInbound(ib *model.Inbound) (Instance, bool) {
 			PresharedKey:   c.PreSharedKey,
 			AllowedIPs:     c.AllowedIPs,
 			ForwardedPorts: c.ForwardedPortsSpec(),
+			SpeedLimitUp:   c.SpeedLimitUp,
+			SpeedLimitDown: c.SpeedLimitDown,
 		})
 	}
 	if len(peers) == 0 {

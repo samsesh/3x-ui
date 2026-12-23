@@ -47,7 +47,7 @@ func TestUDPRelayPumpOnlyRetiresItsOwnSession(t *testing.T) {
 	relay.sessions[src] = live
 
 	// Returns as soon as receive fails on the closed socket, so no wait is needed.
-	relay.pump(src, superseded)
+	relay.pump(src, superseded, "alice@example.com")
 
 	got, ok := relay.sessions[src]
 	if !ok {

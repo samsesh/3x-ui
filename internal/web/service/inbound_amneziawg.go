@@ -327,6 +327,8 @@ func (s *InboundService) normalizeAmneziaWGSettings(inbound *model.Inbound, old 
 						Email:          client.Email,
 						AllowedIPs:     client.AllowedIPs,
 						ForwardedPorts: client.ForwardedPortsSpec(),
+						SpeedLimitUp:   client.SpeedLimitUp,
+						SpeedLimitDown: client.SpeedLimitDown,
 					})
 				}
 			}

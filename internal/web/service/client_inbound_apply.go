@@ -193,6 +193,7 @@ func validateAmneziaWGClientWrite(inbound *model.Inbound, clients []model.Client
 	for _, client := range clients {
 		inst.Peers = append(inst.Peers, amneziawg.Peer{
 			Email: client.Email, AllowedIPs: client.AllowedIPs, ForwardedPorts: client.ForwardedPortsSpec(),
+			SpeedLimitUp: client.SpeedLimitUp, SpeedLimitDown: client.SpeedLimitDown,
 		})
 	}
 	if err := amneziawgkern.ValidateInstanceFeatures(inst, settings.Server.RouteThroughXray); err != nil {
@@ -223,7 +224,7 @@ func validateAmneziaWGClientWrite(inbound *model.Inbound, clients []model.Client
 			}
 			break
 		}
-		inst.Peers = append(inst.Peers, amneziawg.Peer{Email: client.Email, AllowedIPs: allowedIPs})
+		inst.Peers = append(inst.Peers, amneziawg.Peer{Email: client.Email, AllowedIPs: allowedIPs, SpeedLimitUp: client.SpeedLimitUp, SpeedLimitDown: client.SpeedLimitDown})
 	}
 	return amneziawgkern.ValidatePeerSubnets(inst)
 }
